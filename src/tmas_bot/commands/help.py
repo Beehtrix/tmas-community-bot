@@ -6,6 +6,9 @@ import discord
 from discord import app_commands
 from discord.ext import commands
 
+from tmas_bot.constants import FOOTER_TEXT
+
+
 class Help(commands.Cog):
     def __init__(self, bot: commands.Bot):
         self.bot = bot
@@ -50,11 +53,10 @@ class Help(commands.Cog):
             inline=False,
         )
 
-        embed.set_footer(
-            text="TMAS Academy • Free STEM Education for Everyone"
-        )
+        embed.set_footer(text=FOOTER_TEXT)
 
         await interaction.response.send_message(embed=embed)
+
 
 async def setup(bot: commands.Bot):
     await bot.add_cog(Help(bot))

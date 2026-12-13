@@ -6,7 +6,8 @@ import discord
 from discord import app_commands
 from discord.ext import commands
 
-WEBSITE_URL = "https://www.tmasacademy.com/"
+from tmas_bot.constants import WEBSITE_URL
+
 
 class Website(commands.Cog):
     def __init__(self, bot: commands.Bot):
@@ -34,6 +35,7 @@ class Website(commands.Cog):
         )
 
         await interaction.response.send_message(embed=embed)
+
 
 async def setup(bot: commands.Bot):
     await bot.add_cog(Website(bot))

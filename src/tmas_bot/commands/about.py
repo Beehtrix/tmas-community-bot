@@ -6,7 +6,8 @@ import discord
 from discord import app_commands
 from discord.ext import commands
 
-WEBSITE_URL = "https://www.tmasacademy.com/"
+from tmas_bot.constants import FOOTER_TEXT, WEBSITE_URL
+
 
 class About(commands.Cog):
     def __init__(self, bot: commands.Bot):
@@ -43,9 +44,10 @@ class About(commands.Cog):
             inline=False,
         )
 
-        embed.set_footer(text="Free STEM Education for Everyone")
+        embed.set_footer(text=FOOTER_TEXT)
 
         await interaction.response.send_message(embed=embed)
+
 
 async def setup(bot: commands.Bot):
     await bot.add_cog(About(bot))
