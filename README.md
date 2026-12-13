@@ -52,11 +52,15 @@ The Community Bot does not currently require a database.
 
 ```text
 tmas-community-bot/
+├── .github/
+│   └── workflows/
+│       └── ci.yml
 ├── src/
 │   └── tmas_bot/
 │       ├── __init__.py
-│       ├── config.py
 │       ├── bot.py
+│       ├── config.py
+│       ├── constants.py
 │       └── commands/
 │           ├── __init__.py
 │           ├── about.py
@@ -67,6 +71,12 @@ tmas-community-bot/
 │           ├── rules.py
 │           ├── server_info.py
 │           └── website.py
+├── tests/
+│   ├── __init__.py
+│   ├── test_bot_extensions.py
+│   ├── test_commands.py
+│   ├── test_config.py
+│   └── test_recommend.py
 ├── .env.example
 ├── .gitignore
 ├── requirements.txt
@@ -85,7 +95,7 @@ tmas-community-bot/
 ### 1. Clone the Repository
 
 ```bash
-git clone https://github.com/AdityaB2007/tmas-community-bot.git
+git clone https://github.com/TMAS-Academy/tmas-community-bot.git
 cd tmas-community-bot
 ```
 
@@ -138,6 +148,12 @@ $env:PYTHONPATH = "src"
 python -m tmas_bot.bot
 ```
 
+**macOS / Linux:**
+
+```bash
+PYTHONPATH=src python -m tmas_bot.bot
+```
+
 The bot loads its command extensions and synchronizes slash commands with the configured development guild.
 
 ## Development and Verification
@@ -146,10 +162,10 @@ Commands are organized into separate extensions under `src/tmas_bot/commands/`. 
 
 The following local verification checks have been completed:
 
-- Python compilation and import checks
-- Book recommendation tests, including unknown-topic handling
+- Ruff lint checks (`ruff check src tests`)
+- Python syntax compilation (`python -m compileall -q src tests`)
+- Unit tests covering configuration, book recommendation matching, extension registration, and command handlers (`python -m unittest discover -s tests -v`)
 - Dependency consistency verification using `pip check`
-- Git status and commit-history checks
 
 Live interaction testing in Discord and production deployment remain pending.
 
