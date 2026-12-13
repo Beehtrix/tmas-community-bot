@@ -31,7 +31,8 @@ class Help(commands.Cog):
             name="📚 Educational Resources",
             value=(
                 "`/resources` — Browse TMAS Academy books and resources.\n"
-                "`/recommend` — Find a book based on your course or topic."
+                "`/recommend` — Find a book based on your course or topic.\n"
+                "`/books` — Browse the full book catalog by subject area."
             ),
             inline=False,
         )

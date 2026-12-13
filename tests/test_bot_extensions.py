@@ -42,6 +42,7 @@ class BotExtensionsTests(unittest.IsolatedAsyncioTestCase):
             names,
             [
                 "about",
+                "books",
                 "help",
                 "ping",
                 "recommend",
