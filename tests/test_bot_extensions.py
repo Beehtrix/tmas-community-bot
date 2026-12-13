@@ -48,6 +48,7 @@ class BotExtensionsTests(unittest.IsolatedAsyncioTestCase):
                 "resources",
                 "rules",
                 "server_info",
+                "volunteer",
                 "website",
             ],
         )

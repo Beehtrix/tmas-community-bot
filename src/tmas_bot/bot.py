@@ -16,6 +16,7 @@ EXTENSIONS: tuple[str, ...] = (
     "tmas_bot.commands.about",
     "tmas_bot.commands.website",
     "tmas_bot.commands.recommend",
+    "tmas_bot.commands.volunteer",
     "tmas_bot.commands.server_info",
     "tmas_bot.commands.rules",
     "tmas_bot.commands.ping",
