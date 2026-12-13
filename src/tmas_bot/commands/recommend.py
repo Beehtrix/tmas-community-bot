@@ -2,7 +2,9 @@
 Book recommendation command for TMAS Academy.
 """
 
+import json
 import re
+from pathlib import Path
 
 import discord
 from discord import app_commands
@@ -21,349 +23,25 @@ GENERIC_TITLE_WORDS = {
     "guide",
 }
 
-BOOKS = {
-    "amc-10-12-key": {
-        "title": "AMC 10/12 Key Fundamentals and Strategies",
-        "author": "Ritvik Rustagi",
-        "pages": "25+",
-        "problems": "50+",
-        "description": (
-            "Quick reference guide with essential formulas, strategies, "
-            "and tips for AMC competitions."
-        ),
-    },
-    "ace-amc-10-12": {
-        "title": "ACE The AMC 10/12",
-        "author": "Ritvik Rustagi",
-        "pages": "350+",
-        "problems": "300+",
-        "description": (
-            "Competition math strategies, problem-solving techniques, "
-            "and practice problems for AMC success."
-        ),
-    },
-    "ace-ap-calculus-ab": {
-        "title": "ACE AP Calculus AB",
-        "author": "Ritvik Rustagi",
-        "pages": "280+",
-        "problems": "150+",
-        "description": (
-            "Comprehensive coverage of AP Calculus AB topics with "
-            "detailed explanations and practice problems."
-        ),
-    },
-    "ace-ap-calculus-bc": {
-        "title": "ACE AP Calculus BC",
-        "author": "Ritvik Rustagi",
-        "pages": "300+",
-        "problems": "200+",
-        "description": (
-            "Master advanced calculus topics including series, "
-            "parametric equations, and polar coordinates."
-        ),
-    },
-    "ace-ap-physics-1": {
-        "title": "ACE AP Physics 1",
-        "author": "Ritvik Rustagi",
-        "pages": "270+",
-        "problems": "180+",
-        "description": (
-            "Fundamental physics concepts, problem-solving strategies, "
-            "and exam preparation techniques."
-        ),
-    },
-    "ace-ap-physics-c": {
-        "title": "ACE AP Physics C: Mechanics",
-        "author": "Ritvik Rustagi",
-        "pages": "300+",
-        "problems": "160+",
-        "description": (
-            "Calculus-based mechanics covering kinematics, dynamics, "
-            "energy, and momentum."
-        ),
-    },
-    "ace-ap-chemistry": {
-        "title": "ACE AP Chemistry",
-        "author": "Aditya Baisakh",
-        "pages": "400+",
-        "problems": "100+",
-        "description": (
-            "Thorough review of AP Chemistry topics, including "
-            "practice problems and exam strategies."
-        ),
-    },
-    "ace-ap-csp": {
-        "title": "ACE AP Computer Science Principles",
-        "author": "Ipsaan Sedhai, Aviva Iyerkhan",
-        "pages": "100+",
-        "problems": "100+",
-        "description": (
-            "AP Computer Science Principles study guide with clear "
-            "explanations and exam-focused practice."
-        ),
-    },
-    "ace-ap-statistics": {
-        "title": "ACE AP Statistics Review Book",
-        "author": "Gulshan Bhalrhu, Caden Wang",
-        "pages": "200+",
-        "problems": "100+",
-        "description": (
-            "Comprehensive coverage of statistical concepts "
-            "and exam preparation."
-        ),
-    },
-    "ace-ap-biology": {
-        "title": "ACE AP Biology",
-        "author": "Aditya Baisakh, Amaan Shafi, Abby Trinh",
-        "pages": "300+",
-        "problems": "100+",
-        "description": (
-            "Comprehensive coverage of AP Biology topics with "
-            "detailed explanations and practice problems."
-        ),
-    },
-    "ace-ap-psychology": {
-        "title": "ACE AP Psychology",
-        "author": "Sricharan Pullela, Shivek Saraf",
-        "pages": "300+",
-        "problems": "100+",
-        "description": (
-            "Comprehensive coverage of AP Psychology topics "
-            "with detailed explanations and practice problems."
-        ),
-    },
-    "ace-ap-human-geography": {
-        "title": "ACE AP Human Geography",
-        "author": "Shivek Saraf",
-        "pages": "300+",
-        "problems": "100+",
-        "description": (
-            "Comprehensive coverage of AP Human Geography topics "
-            "with detailed explanations and practice problems."
-        ),
-    },
-    "ace-multivariable-calculus": {
-        "title": "ACE Multivariable Calculus",
-        "author": "Aditya Baisakh",
-        "pages": "210+",
-        "problems": "100+",
-        "description": (
-            "Comprehensive guide covering vectors, partial derivatives, "
-            "multiple integrals, and vector calculus."
-        ),
-    },
-    "ace-differential-equations-and-linear-algebra": {
-        "title": "ACE Differential Equations and Linear Algebra",
-        "author": "Aditya Baisakh",
-        "pages": "215+",
-        "problems": "100+",
-        "description": (
-            "Comprehensive guide covering first-order and second-order "
-            "ODEs, systems of equations, eigenvalues, eigenvectors, "
-            "linear systems, and Laplace transforms."
-        ),
-    },
-}
+# The catalog lives in data/books.json so book authors can update it without
+# touching command code. Keys keep their order: find_recommendations() walks
+# BOOK_KEYWORDS in this order, and that order is the tie-break between books.
+_DATA_FILE = Path(__file__).resolve().parent.parent / "data" / "books.json"
 
-# Keywords used to match student topics to relevant books.
-BOOK_KEYWORDS = {
-    "amc-10-12-key": [
-        "amc",
-        "amc 10",
-        "amc 12",
-        "competition math",
-        "math competition",
-        "formula",
-        "formulas",
-        "quick reference",
-    ],
-    "ace-amc-10-12": [
-        "amc",
-        "amc 10",
-        "amc 12",
-        "competition math",
-        "contest math",
-        "problem solving",
-        "number theory",
-        "combinatorics",
-        "geometry",
-    ],
-    "ace-ap-calculus-ab": [
-        "calculus",
-        "calc",
-        "calc ab",
-        "ap calc",
-        "limit",
-        "limits",
-        "derivative",
-        "derivatives",
-        "integral",
-        "integrals",
-        "differentiation",
-        "integration",
-    ],
-    "ace-ap-calculus-bc": [
-        "calculus",
-        "calc",
-        "calc bc",
-        "ap calc",
-        "series",
-        "sequence",
-        "sequences",
-        "parametric",
-        "polar",
-        "derivative",
-        "derivatives",
-        "integral",
-        "integrals",
-        "taylor",
-        "maclaurin",
-    ],
-    "ace-ap-physics-1": [
-        "physics",
-        "ap physics",
-        "kinematics",
-        "force",
-        "forces",
-        "motion",
-        "energy",
-        "momentum",
-        "rotation",
-        "torque",
-        "work",
-        "waves",
-    ],
-    "ace-ap-physics-c": [
-        "physics",
-        "physics c",
-        "ap physics c",
-        "mechanics",
-        "kinematics",
-        "dynamics",
-        "force",
-        "energy",
-        "momentum",
-        "rotational",
-        "calculus mechanics",
-    ],
-    "ace-ap-chemistry": [
-        "chemistry",
-        "chem",
-        "ap chem",
-        "chemical reaction",
-        "chemical reactions",
-        "equilibrium",
-        "acid",
-        "acids",
-        "base",
-        "bases",
-        "stoichiometry",
-        "thermodynamics",
-        "kinetics",
-    ],
-    "ace-ap-csp": [
-        "computer science",
-        "csp",
-        "ap csp",
-        "cs",
-        "programming",
-        "algorithm",
-        "algorithms",
-        "binary",
-        "data",
-        "computing",
-        "internet",
-        "coding",
-    ],
-    "ace-ap-statistics": [
-        "statistics",
-        "stats",
-        "ap stats",
-        "probability",
-        "regression",
-        "distribution",
-        "distributions",
-        "sampling",
-        "hypothesis",
-        "inference",
-        "data analysis",
-    ],
-    "ace-ap-biology": [
-        "biology",
-        "bio",
-        "ap bio",
-        "cell",
-        "cells",
-        "dna",
-        "genetics",
-        "evolution",
-        "organism",
-        "organisms",
-        "ecology",
-        "photosynthesis",
-    ],
-    "ace-ap-psychology": [
-        "psychology",
-        "psych",
-        "ap psych",
-        "behavior",
-        "memory",
-        "cognition",
-        "development",
-        "learning",
-        "brain",
-        "neuroscience",
-        "conditioning",
-    ],
-    "ace-ap-human-geography": [
-        "geography",
-        "human geo",
-        "ap hug",
-        "aphug",
-        "population",
-        "demographics",
-        "migration",
-        "urbanization",
-        "culture",
-        "agriculture",
-        "globalization",
-    ],
-    "ace-multivariable-calculus": [
-        "multivariable calculus",
-        "multivar",
-        "multivariable",
-        "calc 3",
-        "calc iii",
-        "partial derivative",
-        "partial derivatives",
-        "multiple integral",
-        "multiple integrals",
-        "vector",
-        "vectors",
-        "vector calculus",
-        "gradient",
-        "gradients",
-    ],
-    "ace-differential-equations-and-linear-algebra": [
-        "differential equations",
-        "diff eq",
-        "diffeq",
-        "linear algebra",
-        "linear",
-        "eigenvalue",
-        "eigenvalues",
-        "eigenvector",
-        "eigenvectors",
-        "matrix",
-        "matrices",
-        "laplace",
-        "laplace transforms",
-        "ode",
-        "odes",
-        "linear system",
-        "linear systems",
-    ],
-}
+
+def _load_catalog(path: Path = _DATA_FILE) -> tuple[dict[str, dict], dict[str, list[str]]]:
+    with path.open(encoding="utf-8") as handle:
+        payload = json.load(handle)
+
+    books: dict[str, dict] = {}
+    keywords: dict[str, list[str]] = {}
+    for book_id, entry in payload.items():
+        books[book_id] = {key: value for key, value in entry.items() if key != "keywords"}
+        keywords[book_id] = list(entry["keywords"])
+    return books, keywords
+
+
+BOOKS, BOOK_KEYWORDS = _load_catalog()
 
 SUBJECT_CHOICES = [
     app_commands.Choice(name="AMC 10/12", value="amc"),
@@ -383,6 +61,45 @@ SUBJECT_CHOICES = [
         value="ace-differential-equations-and-linear-algebra",
     ),
 ]
+
+
+
+
+
+
+MAX_AUTOCOMPLETE_CHOICES = 25
+
+
+def suggest_topics(
+    query: str,
+    subject: str | None = None,
+    limit: int = MAX_AUTOCOMPLETE_CHOICES,
+) -> list[str]:
+    """Keywords for the /recommend topic autocomplete.
+
+    Empty text returns every keyword once. A chosen subject narrows the list to
+    that book's keywords, and an unknown subject returns nothing, because the
+    command would not use those keywords either.
+    """
+    if subject is not None:
+        keywords = BOOK_KEYWORDS.get(subject)
+        if keywords is None:
+            return []
+        pool = keywords
+    else:
+        pool = [keyword for keywords in BOOK_KEYWORDS.values() for keyword in keywords]
+
+    text = " ".join(query.lower().split())
+    seen: set[str] = set()
+    suggestions: list[str] = []
+    for keyword in pool:
+        if keyword in seen or (text and text not in keyword):
+            continue
+        seen.add(keyword)
+        suggestions.append(keyword)
+        if len(suggestions) >= limit:
+            break
+    return suggestions
 
 
 def _matches_term(term: str, text: str) -> bool:
