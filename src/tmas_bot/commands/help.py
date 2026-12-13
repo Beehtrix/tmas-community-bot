@@ -42,6 +42,7 @@ class Help(commands.Cog):
                 "`/about` — Learn about TMAS Academy.\n"
                 "`/website` — Visit the TMAS Academy website.\n"
                 "`/rules` — Review the community rules.\n"
+                "`/volunteer` — See how to help with books, software and outreach.\n"
                 "`/server_info` — View server information."
             ),
             inline=False,
