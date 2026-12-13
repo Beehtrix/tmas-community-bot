@@ -1,6 +1,6 @@
 import unittest
 
-from tmas_bot.commands.recommend import BOOKS, find_recommendations
+from tmas_bot.commands.recommend import BOOKS, BOOK_KEYWORDS, find_recommendations, suggest_topics
 
 
 class RecommendTests(unittest.TestCase):
@@ -73,3 +73,32 @@ class RecommendTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TopicAutocompleteTests(unittest.TestCase):
+    def test_returns_keywords_that_match_the_typed_text(self) -> None:
+        suggestions = suggest_topics("deriv")
+        self.assertTrue(suggestions)
+        for value in suggestions:
+            self.assertIn("deriv", value)
+
+    def test_empty_text_lists_every_keyword_once(self) -> None:
+        suggestions = suggest_topics("")
+        self.assertTrue(suggestions)
+        self.assertEqual(len(suggestions), len(set(suggestions)))
+
+    def test_caps_the_list_at_the_discord_choice_limit(self) -> None:
+        self.assertLessEqual(len(suggest_topics("")), 25)
+        self.assertLessEqual(len(suggest_topics("", limit=5)), 5)
+
+    def test_selected_subject_narrows_the_keywords(self) -> None:
+        everything = suggest_topics("")
+        narrowed = suggest_topics("", subject="ace-ap-chemistry")
+        self.assertTrue(narrowed)
+        self.assertLess(len(narrowed), len(everything))
+        allowed = set(BOOK_KEYWORDS["ace-ap-chemistry"])
+        for value in narrowed:
+            self.assertIn(value, allowed)
+
+    def test_unknown_subject_returns_nothing(self) -> None:
+        self.assertEqual(suggest_topics("", subject="no-such-book"), [])

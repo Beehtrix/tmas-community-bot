@@ -390,6 +390,41 @@ def _matches_term(term: str, text: str) -> bool:
     return re.search(rf"(?<!\w){re.escape(term)}(?!\w)", text) is not None
 
 
+MAX_AUTOCOMPLETE_CHOICES = 25
+
+
+def suggest_topics(
+    query: str,
+    subject: str | None = None,
+    limit: int = MAX_AUTOCOMPLETE_CHOICES,
+) -> list[str]:
+    """Keywords for the /recommend topic autocomplete.
+
+    Empty text returns every keyword once. A chosen subject narrows the list to
+    that book's keywords, and an unknown subject returns nothing, because the
+    command would not use those keywords either.
+    """
+    if subject is not None:
+        keywords = BOOK_KEYWORDS.get(subject)
+        if keywords is None:
+            return []
+        pool = keywords
+    else:
+        pool = [keyword for keywords in BOOK_KEYWORDS.values() for keyword in keywords]
+
+    text = " ".join(query.lower().split())
+    seen: set[str] = set()
+    suggestions: list[str] = []
+    for keyword in pool:
+        if keyword in seen or (text and text not in keyword):
+            continue
+        seen.add(keyword)
+        suggestions.append(keyword)
+        if len(suggestions) >= limit:
+            break
+    return suggestions
+
+
 def find_recommendations(topic: str, subject: str | None = None):
     """Find books matching a student's topic and optional subject."""
     cleaned_topic = topic.strip()
@@ -502,6 +537,22 @@ class Recommend(commands.Cog):
         embed.set_footer(text=FOOTER_TEXT)
 
         await interaction.response.send_message(embed=embed)
+
+    @recommend.autocomplete("topic")
+    async def recommend_topic_autocomplete(
+        self,
+        interaction: discord.Interaction,
+        current: str,
+    ) -> list[app_commands.Choice[str]]:
+        subject = (
+            getattr(interaction.namespace, "subject", None)
+            if interaction.namespace
+            else None
+        )
+        return [
+            app_commands.Choice(name=keyword, value=keyword)
+            for keyword in suggest_topics(current, subject)
+        ]
 
 
 async def setup(bot: commands.Bot):
