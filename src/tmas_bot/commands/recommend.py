@@ -2,12 +2,24 @@
 Book recommendation command for TMAS Academy.
 """
 
+import re
+
 import discord
 from discord import app_commands
 from discord.ext import commands
 
-WEBSITE_URL = "https://www.tmasacademy.com/"
-BOOKS_URL = "https://www.tmasacademy.com/books"
+from tmas_bot.constants import BOOKS_URL, FOOTER_TEXT, WEBSITE_URL
+
+MAX_DISPLAY_TOPIC_LENGTH = 100
+
+GENERIC_TITLE_WORDS = {
+    "fundamentals",
+    "strategies",
+    "review",
+    "book",
+    "principles",
+    "guide",
+}
 
 BOOKS = {
     "amc-10-12-key": {
@@ -156,62 +168,200 @@ BOOKS = {
 # Keywords used to match student topics to relevant books.
 BOOK_KEYWORDS = {
     "amc-10-12-key": [
-        "amc", "competition math", "math competition",
-        "formulas", "quick reference",
+        "amc",
+        "amc 10",
+        "amc 12",
+        "competition math",
+        "math competition",
+        "formula",
+        "formulas",
+        "quick reference",
     ],
     "ace-amc-10-12": [
-        "amc", "competition math", "problem solving",
-        "number theory", "combinatorics", "geometry",
+        "amc",
+        "amc 10",
+        "amc 12",
+        "competition math",
+        "contest math",
+        "problem solving",
+        "number theory",
+        "combinatorics",
+        "geometry",
     ],
     "ace-ap-calculus-ab": [
-        "calculus", "limits", "derivatives", "integrals",
-        "differentiation", "integration",
+        "calculus",
+        "calc",
+        "calc ab",
+        "ap calc",
+        "limit",
+        "limits",
+        "derivative",
+        "derivatives",
+        "integral",
+        "integrals",
+        "differentiation",
+        "integration",
     ],
     "ace-ap-calculus-bc": [
-        "calculus", "series", "sequences", "parametric",
-        "polar", "derivatives", "integrals",
+        "calculus",
+        "calc",
+        "calc bc",
+        "ap calc",
+        "series",
+        "sequence",
+        "sequences",
+        "parametric",
+        "polar",
+        "derivative",
+        "derivatives",
+        "integral",
+        "integrals",
+        "taylor",
+        "maclaurin",
     ],
     "ace-ap-physics-1": [
-        "physics", "kinematics", "forces", "motion",
-        "energy", "momentum", "rotation",
+        "physics",
+        "ap physics",
+        "kinematics",
+        "force",
+        "forces",
+        "motion",
+        "energy",
+        "momentum",
+        "rotation",
+        "torque",
+        "work",
+        "waves",
     ],
     "ace-ap-physics-c": [
-        "physics", "mechanics", "kinematics", "dynamics",
-        "energy", "momentum", "calculus mechanics",
+        "physics",
+        "physics c",
+        "ap physics c",
+        "mechanics",
+        "kinematics",
+        "dynamics",
+        "force",
+        "energy",
+        "momentum",
+        "rotational",
+        "calculus mechanics",
     ],
     "ace-ap-chemistry": [
-        "chemistry", "chemical reactions", "equilibrium",
-        "acids", "bases", "stoichiometry",
+        "chemistry",
+        "chem",
+        "ap chem",
+        "chemical reaction",
+        "chemical reactions",
+        "equilibrium",
+        "acid",
+        "acids",
+        "base",
+        "bases",
+        "stoichiometry",
+        "thermodynamics",
+        "kinetics",
     ],
     "ace-ap-csp": [
-        "computer science", "programming", "algorithms",
-        "binary", "data", "computing",
+        "computer science",
+        "csp",
+        "ap csp",
+        "cs",
+        "programming",
+        "algorithm",
+        "algorithms",
+        "binary",
+        "data",
+        "computing",
+        "internet",
+        "coding",
     ],
     "ace-ap-statistics": [
-        "statistics", "probability", "regression",
-        "distributions", "sampling", "data analysis",
+        "statistics",
+        "stats",
+        "ap stats",
+        "probability",
+        "regression",
+        "distribution",
+        "distributions",
+        "sampling",
+        "hypothesis",
+        "inference",
+        "data analysis",
     ],
     "ace-ap-biology": [
-        "biology", "cells", "genetics", "evolution",
-        "organisms", "ecology",
+        "biology",
+        "bio",
+        "ap bio",
+        "cell",
+        "cells",
+        "dna",
+        "genetics",
+        "evolution",
+        "organism",
+        "organisms",
+        "ecology",
+        "photosynthesis",
     ],
     "ace-ap-psychology": [
-        "psychology", "behavior", "memory", "cognition",
-        "development", "learning",
+        "psychology",
+        "psych",
+        "ap psych",
+        "behavior",
+        "memory",
+        "cognition",
+        "development",
+        "learning",
+        "brain",
+        "neuroscience",
+        "conditioning",
     ],
     "ace-ap-human-geography": [
-        "geography", "population", "migration",
-        "urbanization", "culture", "globalization",
+        "geography",
+        "human geo",
+        "ap hug",
+        "aphug",
+        "population",
+        "demographics",
+        "migration",
+        "urbanization",
+        "culture",
+        "agriculture",
+        "globalization",
     ],
     "ace-multivariable-calculus": [
-        "multivariable calculus", "partial derivatives",
-        "multiple integrals", "vectors", "vector calculus",
+        "multivariable calculus",
+        "multivar",
+        "multivariable",
+        "calc 3",
+        "calc iii",
+        "partial derivative",
+        "partial derivatives",
+        "multiple integral",
+        "multiple integrals",
+        "vector",
+        "vectors",
+        "vector calculus",
+        "gradient",
         "gradients",
     ],
     "ace-differential-equations-and-linear-algebra": [
-        "differential equations", "linear algebra",
-        "eigenvalues", "eigenvectors", "matrices",
-        "laplace transforms", "odes", "linear systems",
+        "differential equations",
+        "diff eq",
+        "diffeq",
+        "linear algebra",
+        "linear",
+        "eigenvalue",
+        "eigenvalues",
+        "eigenvector",
+        "eigenvectors",
+        "matrix",
+        "matrices",
+        "laplace",
+        "laplace transforms",
+        "ode",
+        "odes",
+        "linear system",
+        "linear systems",
     ],
 }
 
@@ -235,95 +385,44 @@ SUBJECT_CHOICES = [
 ]
 
 
+def _matches_term(term: str, text: str) -> bool:
+    """Return True when term matches as a whole-word/phrase boundary inside text."""
+    return re.search(rf"(?<!\w){re.escape(term)}(?!\w)", text) is not None
+
+
 def find_recommendations(topic: str, subject: str | None = None):
     """Find books matching a student's topic and optional subject."""
+    cleaned_topic = topic.strip()
+    if not cleaned_topic:
+        return []
 
-    normalized_topic = topic.lower().strip()
+    normalized_topic = " ".join(cleaned_topic.lower().split())
     matches = []
 
-    for book_id, keywords in BOOK_KEYWORDS.items():
+    for index, (book_id, keywords) in enumerate(BOOK_KEYWORDS.items()):
         if subject == "amc" and not book_id.startswith(("amc-10-12", "ace-amc")):
             continue
 
         if subject and subject != "amc" and book_id != subject:
             continue
 
-        score = sum(
-            1 for keyword in keywords
-            if keyword in normalized_topic
-        )
+        title_words = [
+            word
+            for word in re.findall(r"[a-z0-9]+", BOOKS[book_id]["title"].lower())
+            if len(word) > 3 and word not in GENERIC_TITLE_WORDS
+        ]
 
-        # Also match words from the book title.
-        title_words = BOOKS[book_id]["title"].lower().split()
-        score += sum(
-            1 for word in title_words
-            if len(word) > 3 and word in normalized_topic
+        search_terms = dict.fromkeys([*keywords, *title_words])
+        score = sum(
+            1 for term in search_terms if _matches_term(term, normalized_topic)
         )
 
         if score > 0:
-            matches.append((score, book_id))
+            matches.append((score, index, book_id))
 
-    matches.sort(reverse=True)
-    return [BOOKS[book_id] for _, book_id in matches]
+    matches.sort(key=lambda item: (-item[0], item[1]))
+    return [BOOKS[book_id] for _, _, book_id in matches]
 
-BOOK_CHOICES = [
-    app_commands.Choice(
-        name="AMC 10/12 - Key Fundamentals and Strategies",
-        value="amc-10-12-key",
-    ),
-    app_commands.Choice(
-        name="AMC 10/12 - ACE The AMC 10/12",
-        value="ace-amc-10-12",
-    ),
-    app_commands.Choice(
-        name="AP Calculus AB",
-        value="ace-ap-calculus-ab",
-    ),
-    app_commands.Choice(
-        name="AP Calculus BC",
-        value="ace-ap-calculus-bc",
-    ),
-    app_commands.Choice(
-        name="AP Physics 1",
-        value="ace-ap-physics-1",
-    ),
-    app_commands.Choice(
-        name="AP Physics C: Mechanics",
-        value="ace-ap-physics-c",
-    ),
-    app_commands.Choice(
-        name="AP Chemistry",
-        value="ace-ap-chemistry",
-    ),
-    app_commands.Choice(
-        name="AP Computer Science Principles",
-        value="ace-ap-csp",
-    ),
-    app_commands.Choice(
-        name="AP Statistics",
-        value="ace-ap-statistics",
-    ),
-    app_commands.Choice(
-        name="AP Biology",
-        value="ace-ap-biology",
-    ),
-    app_commands.Choice(
-        name="AP Psychology",
-        value="ace-ap-psychology",
-    ),
-    app_commands.Choice(
-        name="AP Human Geography",
-        value="ace-ap-human-geography",
-    ),
-    app_commands.Choice(
-        name="Multivariable Calculus",
-        value="ace-multivariable-calculus",
-    ),
-    app_commands.Choice(
-        name="Differential Equations and Linear Algebra",
-        value="ace-differential-equations-and-linear-algebra",
-    ),
-]
 
 class Recommend(commands.Cog):
     def __init__(self, bot: commands.Bot):
@@ -344,8 +443,16 @@ class Recommend(commands.Cog):
         topic: str,
         subject: app_commands.Choice[str] | None = None,
     ):
+        cleaned_topic = topic.strip()
+        if not cleaned_topic:
+            await interaction.response.send_message(
+                "Please provide a topic or keyword to search for.",
+                ephemeral=True,
+            )
+            return
+
         subject_value = subject.value if subject else None
-        recommendations = find_recommendations(topic, subject_value)
+        recommendations = find_recommendations(cleaned_topic, subject_value)
 
         if not recommendations:
             await interaction.response.send_message(
@@ -359,13 +466,19 @@ class Recommend(commands.Cog):
             )
             return
 
+        display_topic = (
+            f"{cleaned_topic[: MAX_DISPLAY_TOPIC_LENGTH - 3]}..."
+            if len(cleaned_topic) > MAX_DISPLAY_TOPIC_LENGTH
+            else cleaned_topic
+        )
+
         embed = discord.Embed(
             title="📚 Your TMAS Book Recommendations",
             description=(
-                f"Here are TMAS resources related to **{topic}**."
+                f"Here are TMAS resources related to **{display_topic}**."
             ),
             color=discord.Color.blue(),
-            url=BOOKS_URL
+            url=BOOKS_URL,
         )
 
         for resource in recommendations[:5]:
@@ -386,11 +499,10 @@ class Recommend(commands.Cog):
             inline=False,
         )
 
-        embed.set_footer(
-            text="TMAS Academy • Free STEM Education for Everyone"
-        )
+        embed.set_footer(text=FOOTER_TEXT)
 
         await interaction.response.send_message(embed=embed)
+
 
 async def setup(bot: commands.Bot):
     await bot.add_cog(Recommend(bot))
